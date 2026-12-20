@@ -1,0 +1,75 @@
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
+import { loginUser, registerUser, type AuthResponse } from "../api/auth";
+import { getToken, setToken } from "../api/client";
+
+type SessionUser = Omit<AuthResponse, "token">;
+
+interface AuthContextValue {
+  user: SessionUser | null;
+  sessionKey: number;
+  isAuthenticated: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  register: (fullName: string, email: string, password: string) => Promise<void>;
+  logout: () => void;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<SessionUser | null>(null);
+  const [sessionKey, setSessionKey] = useState(0);
+  const [hasToken, setHasToken] = useState(() => Boolean(getToken()));
+
+  function applyAuth(res: AuthResponse) {
+    setToken(res.token);
+    setHasToken(true);
+    setUser({
+      candidate_id: res.candidate_id,
+      email: res.email,
+      full_name: res.full_name,
+    });
+    setSessionKey((k) => k + 1);
+  }
+
+  function logout() {
+    setToken(null);
+    setHasToken(false);
+    setUser(null);
+    setSessionKey((k) => k + 1);
+  }
+
+  useEffect(() => {
+    const onUnauthorized = () => logout();
+    window.addEventListener("cueapply:unauthorized", onUnauthorized);
+    return () => window.removeEventListener("cueapply:unauthorized", onUnauthorized);
+  }, []);
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        sessionKey,
+        isAuthenticated: hasToken,
+        login: async (email, password) =>
+          applyAuth(await loginUser({ email, password })),
+        register: async (full_name, email, password) =>
+          applyAuth(await registerUser({ full_name, email, password })),
+        logout,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
+  return ctx;
+}
