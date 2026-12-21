@@ -35,6 +35,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
       data && typeof data === "object" ? (data as Record<string, unknown>) : null;
     const message =
       (record && typeof record.message === "string" && record.message) ||
+      (record && typeof record.error === "string" && record.error) || // CHANGED
       text ||
       `Request failed (${res.status})`;
     throw new Error(message);
@@ -49,4 +50,13 @@ function safeJson(raw: string): unknown {
   } catch {
     return raw;
   }
+}
+
+// CHANGED: new, loads a PDF with your login token
+export async function apiBlob(path: string): Promise<Blob> {
+  const res = await fetch(`${BASE_URL}${path}`, {
+    headers: { Authorization: `Bearer ${getToken()}` },
+  });
+  if (!res.ok) throw new Error(`Could not load the PDF (${res.status})`);
+  return res.blob();
 }
