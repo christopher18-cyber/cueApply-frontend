@@ -22,23 +22,30 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<SessionUser | null>(null);
+  // CHANGED: remember the user after a page refresh
+  const [user, setUser] = useState<SessionUser | null>(() => {
+    const saved = localStorage.getItem("cueapply_user");
+    return saved ? (JSON.parse(saved) as SessionUser) : null;
+  });
   const [sessionKey, setSessionKey] = useState(0);
   const [hasToken, setHasToken] = useState(() => Boolean(getToken()));
 
   function applyAuth(res: AuthResponse) {
     setToken(res.token);
     setHasToken(true);
-    setUser({
+    const sessionUser = {
       candidate_id: res.candidate_id,
       email: res.email,
       full_name: res.full_name,
-    });
+    };
+    localStorage.setItem("cueapply_user", JSON.stringify(sessionUser)); // CHANGED
+    setUser(sessionUser);
     setSessionKey((k) => k + 1);
   }
 
   function logout() {
     setToken(null);
+    localStorage.removeItem("cueapply_user"); // CHANGED
     setHasToken(false);
     setUser(null);
     setSessionKey((k) => k + 1);
@@ -55,7 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       value={{
         user,
         sessionKey,
-        isAuthenticated: hasToken,
+        isAuthenticated: hasToken && user !== null, // CHANGED
         login: async (email, password) =>
           applyAuth(await loginUser({ email, password })),
         register: async (full_name, email, password) =>
