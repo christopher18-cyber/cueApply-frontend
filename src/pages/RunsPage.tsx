@@ -10,6 +10,7 @@ interface Application {
   run_id: string;
   status: string;
   tailored_summary: string;
+  unsupported_claims?: string[];
   job: { title: string; company: string; url: string; match_score: number };
 }
 
@@ -114,6 +115,14 @@ export function RunsPage() {
             {Math.round(app.job.match_score * 100)}% match. {STATUS_LABELS[app.status] ?? app.status}
           </p>
           <p>{app.tailored_summary}</p>
+          {app.unsupported_claims && app.unsupported_claims.length > 0 && (
+            <div role="alert" style={{ color: "#b45309", textAlign: "left" }}>
+              <strong>Check these before approving:</strong>
+              <ul>
+                {app.unsupported_claims.map((claim) => <li key={claim}>{claim}</li>)}
+              </ul>
+            </div>
+          )}
           <p>
             <a href={app.job.url} target="_blank" rel="noreferrer">View job post</a>{" "}
             <button type="button" onClick={() => viewPdf(app)} disabled={busy !== null}>View resume</button>
