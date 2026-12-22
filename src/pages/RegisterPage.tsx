@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { messageOf } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
+import { AuthLayout } from "../components/AuthLayout";
 import { ErrorBanner } from "../components/ErrorBanner";
+import { Field } from "../components/Field";
 
 export function RegisterPage() {
   const { register } = useAuth();
@@ -19,59 +22,60 @@ export function RegisterPage() {
     setSubmitting(true);
     try {
       await register(fullName.trim(), email.trim(), password);
-      navigate("/runs", { replace: true });
+      navigate("/profile", { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Registration failed");
+      setError(messageOf(err));
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <main style={{ maxWidth: 420, margin: "3rem auto" }}>
-      <h1>Create CueApply account</h1>
-      <ErrorBanner message={error} />
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="fullName">Full name</label>
+    <AuthLayout>
+      <h1>Create your account</h1>
+      <p>Next you will add your skills and projects.</p>
+      <form className="stack" onSubmit={handleSubmit}>
+        <ErrorBanner message={error} />
+        <Field label="Full name" htmlFor="fullName">
           <input
             id="fullName"
+            className="input"
             type="text"
             required
             autoComplete="name"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
           />
-        </div>
-        <div>
-          <label htmlFor="email">Email</label>
+        </Field>
+        <Field label="Email" htmlFor="email">
           <input
             id="email"
+            className="input"
             type="email"
             required
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
-        </div>
-        <div>
-          <label htmlFor="password">Password</label>
+        </Field>
+        <Field label="Password" htmlFor="password">
           <input
             id="password"
+            className="input"
             type="password"
             required
             autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-        </div>
-        <button type="submit" disabled={submitting}>
-          {submitting ? "Creating account..." : "Register"}
+        </Field>
+        <button type="submit" className="btn btn-primary" disabled={submitting}>
+          {submitting ? "Creating account..." : "Create account"}
         </button>
       </form>
-      <p>
+      <p className="auth-foot">
         Already have an account? <Link to="/login">Sign in</Link>
       </p>
-    </main>
+    </AuthLayout>
   );
 }

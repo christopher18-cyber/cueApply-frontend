@@ -6,7 +6,7 @@ export function ErrorBanner({ message }: ErrorBannerProps) {
   if (!message) return null;
 
   return (
-    <div role="alert" style={{ color: "#b91c1c", marginBottom: "0.75rem" }}>
+    <div role="alert" className="callout callout-error">
       {message}
     </div>
   );
